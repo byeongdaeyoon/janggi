@@ -66,9 +66,11 @@ button.pri{background:#4d9cf0;border-color:#4d9cf0;color:#fff;font-weight:700}
 .frame h3{margin:0 0 8px;font-size:13px;color:#e6edf5;font-weight:700}
 .side{display:grid;grid-template-columns:1fr;gap:12px;min-width:0;align-items:start}
 .side>.frame.full{grid-column:1/-1}
+.side .col{display:grid;gap:12px;align-content:start;min-width:0}
+.side .col>*{min-width:0}
 @media (min-width:901px){
-  .side{grid-template-columns:1fr 1fr 1fr;gap:10px}
-  .side .logsec,.side .span2{grid-column:span 2}
+  .side{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .side .col{gap:10px}
   .side .row{grid-template-columns:70px minmax(0,1fr)}
   .side .btns button{padding:9px 6px;white-space:nowrap}
   .side>.frame.full .btns{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -195,6 +197,7 @@ input[type=range]{accent-color:#4d9cf0}
     <div class="split"><i id="barH"></i></div>
   </section>
 
+  <div class="col colA">
   <section class="frame">
     <h3>주요 기능</h3>
     <div class="btns">
@@ -211,7 +214,18 @@ input[type=range]{accent-color:#4d9cf0}
       <button id="btnMore" class="mobOnly">더보기 설정</button>
     </div>
   </section>
-
+  <section class="frame logsec"><h3>착수 기록 <small id="logCnt">0수</small></h3>
+    <div class="log" id="moveLog"></div>
+  </section>
+  <section class="frame"><h3>힌트·분석 <small>힌트 보기 · 형세 분석</small></h3>
+    <div class="note" id="anaEmpty">힌트 보기나 형세 분석을 누르면 여기에 표시됩니다.</div>
+    <div id="anaBox" hidden><div class="ttl" id="anaTtl">분석</div><div id="ana"></div></div>
+  </section>
+  <section class="frame more"><h3>AI 엔진 연산 <small>AI가 둔 뒤 표시</small></h3>
+    <div id="eng"></div>
+  </section>
+  </div>
+  <div class="col colB">
   <section class="frame more">
     <h3>대국 설정 <small>대국자·AI</small></h3>
     <div class="row"><span>대국자</span><select id="side"><option value="B" selected>내가 초</option><option value="R">내가 한</option><option value="pp">사람끼리</option></select></div>
@@ -221,31 +235,14 @@ input[type=range]{accent-color:#4d9cf0}
     <div class="row"><span>접장기</span><select id="hc"><option value="none" selected>없음</option><option value="r1">차 1개</option><option value="r2">차 2개</option><option value="rc">차·포</option><option value="rh">차·마</option><option value="rch">차·포·마</option></select></div>
     <div class="note">대국자·접장기는 다음 새 게임부터 적용됩니다. 포진은 첫 수를 두기 전이면 바로, 대국 중이면 새 게임부터 적용됩니다. 접장기는 AI 쪽 기물을 떼고 시작합니다.</div>
   </section>
-
-  <details class="frame more fold"><summary class="ftl">포진 <small>상차림 · 대국자 자리에서 본 순서</small></summary>
-    <div class="row"><span>초 포진</span><select id="fB"><option value="마상마상" selected>귀마 (오른상: 마상마상)</option><option value="상마상마">귀마 (왼상: 상마상마)</option><option value="마상상마">원앙마 (안상: 마상상마)</option><option value="상마마상">양귀마 (바깥상: 상마마상)</option></select></div>
-    <div class="row"><span>한 포진</span><select id="fR"><option value="마상마상" selected>귀마 (오른상: 마상마상)</option><option value="상마상마">귀마 (왼상: 상마상마)</option><option value="마상상마">원앙마 (안상: 마상상마)</option><option value="상마마상">양귀마 (바깥상: 상마마상)</option></select></div>
+  <details class="frame more fold"><summary class="ftl">포진 <small>상차림</small></summary>
+    <div class="note" style="margin:0 0 8px">순서는 각 대국자가 자기 자리에서 본 왼쪽→오른쪽입니다.</div><div class="row"><span>초 포진</span><select id="fB"><option value="마상마상" selected>귀마 오른 마상마상</option><option value="상마상마">귀마 왼 상마상마</option><option value="마상상마">원앙마 마상상마</option><option value="상마마상">양귀마 상마마상</option></select></div>
+    <div class="row"><span>한 포진</span><select id="fR"><option value="마상마상" selected>귀마 오른 마상마상</option><option value="상마상마">귀마 왼 상마상마</option><option value="마상상마">원앙마 마상상마</option><option value="상마마상">양귀마 상마마상</option></select></div>
   </details>
-
-  <section class="frame logsec"><h3>착수 기록 <small id="logCnt">0수</small></h3>
-    <div class="log" id="moveLog"></div>
-  </section>
-
-  <section class="frame"><h3>힌트·분석 <small>힌트 보기 · 형세 분석</small></h3>
-    <div class="note" id="anaEmpty">힌트 보기나 형세 분석을 누르면 여기에 표시됩니다.</div>
-    <div id="anaBox" hidden><div class="ttl" id="anaTtl">분석</div><div id="ana"></div></div>
-  </section>
-
-  <section class="frame more"><h3>AI 엔진 연산 <small>AI가 둔 뒤 표시</small></h3>
-    <div id="eng"></div>
-  </section>
-
   <details class="frame more fold"><summary class="ftl">복기 <small>지난 수 다시 보기</small></summary>
     <div class="note" id="rvInfo">지난 수를 한 수씩 다시 볼 수 있습니다.</div>
     <textarea id="memo" rows="2" disabled placeholder="복기 중인 수의 해설을 적으세요"></textarea>
   </details>
-
-    
   <details class="frame more fold"><summary class="ftl">판 편집·박보 <small>박보 제작 · 묘수풀이</small></summary>
         <div class="btns">
           <button id="btnEdit">편집 시작</button>
@@ -273,7 +270,7 @@ input[type=range]{accent-color:#4d9cf0}
         <div class="row"><span>멘트 목소리</span><select id="vg"><option value="f" selected>여자</option><option value="m">남자</option></select></div>
         <div class="row"><span>움직임 시간</span><div><input type="range" id="spd" min="0" max="1500" step="100" value="500"><div class="note" style="margin:0">현재 <span id="spdV">500ms</span> (0이면 즉시)</div></div></div>
       </details>
-  <details class="frame more fold span2"><summary class="ftl">표시·규칙</summary>
+  <details class="frame more fold"><summary class="ftl">표시·규칙</summary>
         <div class="btns">
           <button id="btnFlipV">상하 바꿈: 끔</button>
           <button id="btnFlipH">좌우 바꿈: 끔</button>
@@ -283,6 +280,7 @@ input[type=range]{accent-color:#4d9cf0}
         <div class="row" style="margin-top:10px"><span>좌표형식</span><select id="coord"><option value="new" selected>신좌표 (열-행 숫자)</option><option value="old">구좌표 (가-자 한글)</option></select></div>
         <div class="note">기본은 AI가 위, 나는 아래입니다.</div>
       </details>
+  </div>
 </aside>
 </main>
 
