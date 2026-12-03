@@ -219,12 +219,12 @@ input[type=range]{accent-color:#4d9cf0}
     <div class="row"><span>AI 기풍</span><select id="style"><option value="1">공격형</option><option value="0">균형형</option><option value="-1">수비형</option><option value="2" selected>면포형</option><option value="3">면상형</option><option value="4">변칙형</option></select></div>
     <div class="row"><span>초읽기</span><select id="byo"><option value="on" selected>30초·연장3</option><option value="off">끔</option></select></div>
     <div class="row"><span>접장기</span><select id="hc"><option value="none" selected>없음</option><option value="r1">차 1개</option><option value="r2">차 2개</option><option value="rc">차·포</option><option value="rh">차·마</option><option value="rch">차·포·마</option></select></div>
-    <div class="note">대국자·포진·접장기는 다음 새 게임부터 적용됩니다. 접장기는 AI 쪽 기물을 떼고 시작합니다.</div>
+    <div class="note">대국자·접장기는 다음 새 게임부터 적용됩니다. 포진은 첫 수를 두기 전이면 바로, 대국 중이면 새 게임부터 적용됩니다. 접장기는 AI 쪽 기물을 떼고 시작합니다.</div>
   </section>
 
-  <details class="frame more fold"><summary class="ftl">포진 <small>새 게임에 적용</small></summary>
-    <div class="row"><span>초 포진</span><select id="fB"><option value="마상상마">귀마</option><option value="마마상상">양귀마</option><option value="상마마상">원앙마</option><option value="상상마마">면상장기</option><option value="마상마상" selected>마상·상마</option></select></div>
-    <div class="row"><span>한 포진</span><select id="fR"><option value="마상상마">귀마</option><option value="마마상상">양귀마</option><option value="상마마상">원앙마</option><option value="상상마마">면상장기</option><option value="상마상마" selected>마상·상마</option></select></div>
+  <details class="frame more fold"><summary class="ftl">포진 <small>상차림 · 대국자 자리에서 본 순서</small></summary>
+    <div class="row"><span>초 포진</span><select id="fB"><option value="마상마상" selected>귀마 (오른상: 마상마상)</option><option value="상마상마">귀마 (왼상: 상마상마)</option><option value="마상상마">원앙마 (안상: 마상상마)</option><option value="상마마상">양귀마 (바깥상: 상마마상)</option></select></div>
+    <div class="row"><span>한 포진</span><select id="fR"><option value="마상마상" selected>귀마 (오른상: 마상마상)</option><option value="상마상마">귀마 (왼상: 상마상마)</option><option value="마상상마">원앙마 (안상: 마상상마)</option><option value="상마마상">양귀마 (바깥상: 상마마상)</option></select></div>
   </details>
 
   <section class="frame logsec"><h3>착수 기록 <small id="logCnt">0수</small></h3>
@@ -310,7 +310,7 @@ let used={R:0,B:0},turnStart=0;          // 각 쪽이 쓴 시간(ms)
 let nodes=0,engInfo=null;                // AI 엔진 연산 정보
 let human='B',ai='R',aiLevel='mid',aiStyle=2,coordNew=true,voiceG='f',pSnd='wood';
 let soundOn=true,eatOn=true,voiceOn=true,bikOK=false,repOK=true,showThink=false;
-let formR='상마상마',formB='마상마상';
+let formR='마상마상',formB='마상마상';
 let byoOn=true,extLeft={R:3,B:3},turnExt=0,rev=null; // 초읽기(한 수 30초, 연장 3회), 복기 상태
 const BYO_SEC=30;
 
@@ -326,7 +326,15 @@ const winText=w=>ai===null?`${sn(w)}의 승리입니다.`:(w===human?'당신이 
 // ---- 규칙 ----
 // 포진 문자열 4글자: 왼쪽 두 칸(열 1,2)과 오른쪽 두 칸(열 6,7)에 놓일 마·상 순서
 const pieceOf=ch=>ch==='상'?'E':'H';
-function setupFor(s,row,f){const q=[...f].map(pieceOf);return [[1,row,q[0],s],[2,row,q[1],s],[6,row,q[2],s],[7,row,q[3],s]];}
+// 상차림 글자(예: 마상마상)는 그 대국자가 자기 자리에 앉아 본 왼쪽→오른쪽 순서입니다.
+// 화면 아래쪽 대국자는 화면 왼쪽이 자기 왼쪽, 위쪽 대국자는 화면 오른쪽이 자기 왼쪽입니다.
+function setupFor(s,row,f){
+  const q=[...f].map(pieceOf);
+  const bottom=flipV()?s==='R':s==='B';
+  let cols=[1,2,6,7];
+  if(bottom===flipH())cols=[7,6,2,1];
+  return cols.map((c,i)=>[c,row,q[i],s]);
+}
 function initBoard(){
   const b=Array.from({length:10},()=>Array(9).fill(null));
   for(const [c,r,t,s] of SETUP){if((t==='H'||t==='E')&&(r===0||r===9))continue;b[r][c]={t,s};}
@@ -1143,8 +1151,13 @@ document.getElementById('hits').addEventListener('click',e=>{
   clickPoint(+t.dataset.r,+t.dataset.c);
 });
 document.getElementById('btnNew').addEventListener('click',newGame);
-document.getElementById('fB').addEventListener('change',e=>{formB=e.target.value;});
-document.getElementById('fR').addEventListener('change',e=>{formR=e.target.value;});
+// 포진: 아직 한 수도 두지 않았으면 바로 새 판으로 바꾸고, 대국 중이면 다음 새 게임부터 적용합니다
+function formChanged(){
+  if(history.length===0&&!over&&!aiBusy&&!rev&&!editOn&&!solve){newGame();return;}
+  msg='포진이 바뀌었습니다. 새 게임을 누르면 적용됩니다.';render();
+}
+document.getElementById('fB').addEventListener('change',e=>{formB=e.target.value;formChanged();});
+document.getElementById('fR').addEventListener('change',e=>{formR=e.target.value;formChanged();});
 document.getElementById('byo').addEventListener('change',e=>{byoOn=e.target.value==='on';render();});
 document.getElementById('rvStart').addEventListener('click',()=>{rev?rvExit():rvBegin();});
 document.getElementById('rvFirst').addEventListener('click',()=>rvShow(0));
